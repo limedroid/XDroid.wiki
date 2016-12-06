@@ -1,7 +1,11 @@
 # XDroid
+
+---
+
+# XDroid
 ## 概述
 
-**XDroid**是一个轻量级的Android快速开发框架，由UI、Cache、Event、ImageLoader、Kit、Log、Router、Net等几个部分组成。其设计思想是使用接口对各模块解耦规范化，不强依赖某些明确的三方类库，使得三方类库可自由搭配组装，方便替换。可快速、自由的进行App开发。
+**XDroid**是一个轻量级的Android快速开发框架，由`UI`、`Cache`、`Event`、`ImageLoader`、`Kit`、`Log`、`Router`、`Net`等几个部分组成。其设计思想是使用接口对各模块解耦规范化，不强依赖某些明确的三方类库，使得三方类库可自由搭配组装，方便替换。可快速、自由的进行App开发。
 
 ## 特性
 
@@ -42,7 +46,7 @@ compile project(':library')
 
 ### step3
 
-修改'kit'包下的'XDroidConf'配置类，主要针对log、cache、router。若采用默认配置，此步骤可略过.
+修改`kit`包下的`XDroidConf`配置类，主要针对log、cache、router。若采用默认配置，此步骤可略过.
 
 <a name="1"></a>
 ## 1 使用说明
@@ -55,7 +59,7 @@ compile project(':library')
 <a name="1.1.1"></a>
 #### 1.1.1 XActivity
 
-项目的Activity可直接继承XActivity，也可重新写一个基类Activity并让其继承XActivity，子类Activity必须实现这四个方法：
+项目的Activity可直接继承`XActivity`，也可重新写一个基类Activity并让其继承XActivity，子类Activity必须实现这四个方法：
 ```java
     void initData(Bundle savedInstanceState);       //初始化数据
 
@@ -65,8 +69,8 @@ compile project(':library')
 
     boolean useEventBus();              //是否使用eventbus
 ```
-这些类的定义在'UiCallback'接口中，若要进行修改，可直接修改此类。
-XActivity中还实现了'UiDelegate'，实现常用的公共方法，在子类中可直接使用。
+这些类的定义在`UiCallback`接口中，若要进行修改，可直接修改此类。
+XActivity中还实现了`UiDelegate`，实现常用的公共方法，在子类中可直接使用。
 > 可以将项目的showLoadingDialog()等常用方法添加进去，方便子类调用
 
 <a name="1.1.2"></a>
@@ -77,7 +81,7 @@ XFragment的实现与XActivity一致，为了方便的对Fragment和Activity进�
 <a name="1.1.3"></a>
 #### 1.1.3 UiDelegate
 
-'UiDelegate'是一个接口，封装了一些常见的公共方法，供XActivity、XFragment的子类使用，其定义如下：
+`UiDelegate`是一个接口，封装了一些常见的公共方法，供`XActivity`、`XFragment`的子类使用，其定义如下：
 ```java
 public interface UiDelegate {
 
@@ -94,7 +98,7 @@ public interface UiDelegate {
 
 }
 ```
-XDroid中内置了UiDelegateBase实现类。
+XDroid中内置了`UiDelegateBase`实现类。
 
 <a name="1.1.4"></a>
 #### 1.1.4 XRecyclerView
@@ -112,7 +116,7 @@ XDroid集成了[XRecyclerView](https://github.com/limedroid/ARecyclerView)，[XR
 <a name="1.1.5"></a>
 #### 1.1.5 SimpleRecAdapter&SimpleListAdapter
 
-SimpleRecAdapter是针对单ItemType场景对RecyclerView.Adapter的封装，只需要继承该类，实现三个方法即可：
+`SimpleRecAdapter`是针对单ItemType场景对RecyclerView.Adapter的封装，只需要继承该类，实现三个方法即可：
 ```java
 F newViewHolder(View itemView);         //创建viewholder
 
@@ -123,7 +127,7 @@ void onBindViewHolder(F holder, int position);       //绑定数据和事件
 
 > 若有多个ItemType，请继承RecyclerAdapter类，具体实现推荐看源码
 
-SimpleListAdapter是针对单ItemType场景对ListAdapter的封装，继承该类，也需要实现三个方法：
+`SimpleListAdapter`是针对单ItemType场景对ListAdapter的封装，继承该类，也需要实现三个方法：
 ```java
 H newViewHolder(View convertView);      //创建viewholder
 
@@ -138,17 +142,60 @@ void convert(H holder, T item, int position);       //绑定数据和事件
 <a name="1.2"></a>
 ### 1.2 缓存
 
+XDroid定义了`ICache`接口
+```java
+public interface ICache {
+    void put(String key, Object value);         //存
+
+    Object get(String key);                     //取
+
+    void remove(String key);                    //删除
+
+    boolean contains(String key);               //检验是否存在
+
+    void clear();                               //删除所有
+
+}
+```
+并实现了`DiskCache`、`MemoryCache`，其内部分别借助 `DiskLruCache`、`LruCache`实现。
 <a name="1.2.1"></a>
 #### 1.2.1 SharedPreferences
+
+`SharedPref`是对SharedPreferences的封装，包含了一系列的`get`&`put`方法、`remove`等。
+推荐实践：创建一个新类，将键名作为常量，并封装对应的put&get静态方法，方便全局使用。如：
+```java
+public String getUserName(){
+    return getString(KEY.USER_NAME , null);
+}
+```
+> 可以在`XDroidConf`中配置缓存文件名称，默认是`config`
 
 <a name="1.2.2"></a>
 #### 1.2.2 MemoryCache
 
+`MemoryCache`内部采用`LruCache`实现，是`ICache`的实现类。
+推荐实践：创建一个新类，将键名作为常量，并封装对应的put&get静态方法，方便全局使用。
+
 <a name="1.2.3"></a>
 #### 1.2.3 DiskCache
 
+`DiskCache`内部采用`DiskLruCache`实现，是文件缓存方式，其在基本缓存的基础上，增加了有效期，可以用于Api数据缓存。
+```java
+void put(String key, String value);
+void put(String key, String value, long expireMills);
+String get(String key);
+void remove(String key);
+boolean contains(String key);
+void clear();
+```
+实现了上述方法。
+
+> 可以在`XDroidConf`中配置缓存目录名称，默认是`cache`
+
 <a name="1.2.4"></a>
 #### 1.2.4 自定义缓存
+
+自定义缓存只需要实现`ICache`即可。
 
 <a name="1.3"></a>
 ### 1.3 事件订阅
@@ -197,3 +244,8 @@ void convert(H holder, T item, int position);       //绑定数据和事件
 
 <a name="1.10"></a>
 ### 1.10 混淆
+
+
+
+
+
