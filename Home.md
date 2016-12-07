@@ -196,21 +196,141 @@ void clear();
 
 <a name="1.3"></a>
 ### 1.3 事件订阅
+事件订阅，对应包`event`
+
+使用事件订阅，需要重写`XActivity`或者`XFragment`的`useEventBus`方法，当返回true时，表示使用事件订阅。
+```java
+@Override
+public boolean useEventBus() {
+    return false;
+}
+```
 
 <a name="1.3.1"></a>
 #### 1.3.1 EventBus的使用
 
+`XDroid`中内置实现了`EventBus`，使用时只需要调用
+```java
+BusFactory.getBus().register(this);
+```
+`XActivity`&`XFragment`已经有默认实现，无需额外调用。
+
+> `EventBus`使用最新的3.0，去了解详情[EventBus](https://github.com/greenrobot/EventBus)
+
+需要说明的是:
+**事件类需要实现`IEvent`接口**
+
+事件发送：
+```java
+BusFactory.getBus().register(new MsgEvent());
+```
+> MsgEvent implement IEvent
+
 <a name="1.3.2"></a>
 #### 1.3.2 自定义事件订阅
+
+自定义事件订阅只需要两步：
+
+##### *step1*
+实现`IBus`接口，并实现其四个方法：
+```java
+    @Override
+    public void register(Object object) {
+        
+    }
+
+    @Override
+    public void unregister(Object object) {
+
+    }
+
+    @Override
+    public void post(IEvent event) {
+
+    }
+
+    @Override
+    public void postSticky(IEvent event) {
+
+    }
+```
+
+##### *step2*
+
+修改`BusFactory`类的实现，将`EventBusImpl`的实现方案替换成您自己的事件订阅方案。
+```java
+ public static IBus getBus() {
+        if (bus == null) {
+            synchronized (ILFactory.class) {
+                if (bus == null) {
+                    bus = new EventBusImpl();
+                }
+            }
+        }
+        return bus;
+    }
+```
 
 <a name="1.4"></a>
 ### 1.4 图片加载
 
+图片加载对应包`imageloader`
+
+`XDroid`内置了`glide`作为图片加载工具
+
 <a name="1.4.1"></a>
 #### 1.4.1 Glide的使用
 
+`glide`的使用只需要调用:
+```java
+ILFactory.getLoader().loadAssets(imageView,"",new ILoader.Options(loadingResId,errorResId));
+```
+其他方法可以查看源码.
+
 <a name="1.4.2"></a>
 #### 1.4.2 图片加载扩展
+
+自定义图片加载只需两步，不需要修改之前的调用代码。
+
+##### `ILoader`介绍
+
+`ILoader`是一个接口，定义如下：
+```java
+public interface ILoader {
+
+    void init(Context context);     //图片加载框架初始化，通常在App->onCreate方法中调用
+
+    void loadNet(ImageView target, String url, Options options);        //加载网络资源
+    void loadResource(ImageView target, int resId, Options options);    //加载resource
+    void loadAssets(ImageView target, String assetName, Options options);   //加载asset
+    void loadFile(ImageView target, File file, Options options);        //加载file
+
+    void clearMemoryCache(Context context);         //clear内存缓存
+
+    void clearDiskCache(Context context);           //clear磁盘缓存
+}
+```
+如果项目还有其他需求，可直接在这里进行扩展。
+##### *step1*
+
+新建一个图片加载控制器，并实现`ILoader`接口及其对应的几个方法。
+
+##### *step2*
+
+在`ILFactory`中修改`getLoader`的实现，替换成新的图片加载控制器
+```java
+ public static ILoader getLoader() {
+      if (loader == null) {
+          synchronized (ILFactory.class) {
+              if (loader == null) {
+                  loader = new GlideLoader();
+              }
+          }
+      }
+      return loader;
+}
+```
+> 不需要修改imageloader的调用
 
 <a name="1.5"></a>
 ### 1.5 常用工具
